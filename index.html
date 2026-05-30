@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍜 拉面店管理</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;background:#f5f0eb;color:#333;min-height:100vh}
+.header{background:linear-gradient(135deg,#d4451a,#b33a12);color:#fff;padding:20px 30px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.header h1{font-size:24px;font-weight:700}
+.header .sub{font-size:13px;opacity:.85}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #e8e0d8;padding:0 20px;gap:0;overflow-x:auto}
+.tab{padding:14px 22px;cursor:pointer;font-size:14px;font-weight:500;border-bottom:3px solid transparent;color:#888;transition:all .2s;white-space:nowrap;user-select:none}
+.tab:hover{color:#d4451a}
+.tab.active{color:#d4451a;border-bottom-color:#d4451a;font-weight:700}
+.container{max-width:1100px;margin:24px auto;padding:0 20px}
+.card{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.card h2{font-size:18px;margin-bottom:16px;color:#333;display:flex;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #f0ebe5;font-size:14px}
+th{background:#faf7f4;font-weight:600;color:#666;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+tr:hover td{background:#fdf9f6}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-staple{background:#fff3e0;color:#e65100}
+.badge-snack{background:#e8f5e9;color:#2e7d32}
+.badge-drink{background:#e3f2fd;color:#1565c0}
+.badge-on{background:#e8f5e9;color:#2e7d32}
+.badge-off{background:#ffebee;color:#c62828}
+.alert-badge{background:#ffebee;color:#c62828;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px}
+.btn{padding:8px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-primary{background:#d4451a;color:#fff}.btn-primary:hover{background:#b33a12}
+.btn-danger{background:#ef5350;color:#fff}.btn-danger:hover{background:#c62828}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-outline{background:transparent;border:1.5px solid #d4451a;color:#d4451a}.btn-outline:hover{background:#d4451a;color:#fff}
+.form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;color:#888;font-weight:600}
+.form-group input,.form-group select{padding:8px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:14px;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:#d4451a}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:20px}
+.stat-card{background:linear-gradient(135deg,#d4451a,#e8672c);color:#fff;border-radius:12px;padding:20px}
+.stat-card .label{font-size:13px;opacity:.85;margin-bottom:4px}
+.stat-card .value{font-size:28px;font-weight:800}
+.stat-card.green{background:linear-gradient(135deg,#2e7d32,#43a047)}
+.stat-card.blue{background:linear-gradient(135deg,#1565c0,#1e88e5)}
+.stat-card.orange{background:linear-gradient(135deg,#e65100,#f57c00)}
+.empty{text-align:center;padding:40px;color:#bbb;font-size:14px}
+.date-picker-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.date-picker-row input[type=date]{padding:8px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:14px}
+.total-row td{font-weight:700;background:#faf7f4!important;font-size:15px}
+.dialog-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:100}
+.dialog{background:#fff;border-radius:16px;padding:28px;min-width:400px;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.dialog h3{margin-bottom:16px;font-size:17px}
+.dialog .form-row{flex-direction:column}
+.dialog .form-group{width:100%}
+.dialog .form-group input,.dialog .form-group select{width:100%}
+.dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.alert-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.alert-item{background:#fff3e0;border:1px solid #ffe0b2;border-radius:8px;padding:8px 14px;font-size:13px;display:flex;align-items:center;gap:6px}
+.alert-item .name{font-weight:700;color:#e65100}
+</style>
+</head>
+<body>
+<div class="header">
+<div style="font-size:36px">🍜</div>
+<div><h1>拉面店管理系统</h1><div class="sub">菜单 · 食材 · 出餐 · 统计</div></div>
+</div>
+<div class="tabs">
+<div class="tab active" data-tab="menu">📋 菜单管理</div>
+<div class="tab" data-tab="ingredient">🥬 食材管理</div>
+<div class="tab" data-tab="order">🧾 出餐记录</div>
+<div class="tab" data-tab="alert">⚠️ 库存预警</div>
+<div class="tab" data-tab="stats">📊 今日统计</div>
+</div>
+<div class="container">
+<div id="page-menu" class="page"></div>
+<div id="page-ingredient" class="page" style="display:none"></div>
+<div id="page-order" class="page" style="display:none"></div>
+<div id="page-alert" class="page" style="display:none"></div>
+<div id="page-stats" class="page" style="display:none"></div>
+</div>
+<div id="dialog-container"></div>
+
+<script>
+const API = '';
+let currentTab = 'menu';
+
+document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => switchTab(t.dataset.tab));
+});
+
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+    document.getElementById('page-' + tab).style.display = '';
+    loadTab(tab);
+}
+
+function loadTab(tab) {
+    switch(tab) {
+        case 'menu': loadMenu(); break;
+        case 'ingredient': loadIngredients(); break;
+        case 'order': loadOrders(); break;
+        case 'alert': loadAlerts(); break;
+        case 'stats': loadStats(); break;
+    }
+}
+
+async function api(path, opts = {}) {
+    const res = await fetch(API + path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    return res.json();
+}
+
+function fmtPrice(cents) {
+    return '¥' + (cents / 100).toFixed(2);
+}
+
+function categoryBadge(c) {
+    const cls = c === '主食' ? 'badge-staple' : c === '小食' ? 'badge-snack' : 'badge-drink';
+    return `<span class="badge ${cls}">${c}</span>`;
+}
+
+function availableBadge(on) {
+    return on ? '<span class="badge badge-on">上架</span>' : '<span class="badge badge-off">下架</span>';
+}
+
+function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+// ---- Menu ----
+async function loadMenu() {
+    const items = await api('/api/menu');
+    const el = document.getElementById('page-menu');
+    if (!items.length) {
+        el.innerHTML = `<div class="card"><h2>📋 菜单管理</h2><div class="empty">暂无菜品，点击下方按钮添加</div><div style="margin-top:12px"><button class="btn btn-primary" onclick="showMenuDialog()">+ 添加菜品</button></div></div>`;
+        return;
+    }
+    let rows = items.map(m => `<tr>
+        <td>${m.id}</td>
+        <td><strong>${escapeHtml(m.name)}</strong></td>
+        <td>${categoryBadge(m.category)}</td>
+        <td>${fmtPrice(m.price)}</td>
+        <td>${availableBadge(m.available)}</td>
+        <td>
+            <button class="btn btn-outline btn-sm" onclick='showMenuDialog(${JSON.stringify(m)})'>编辑</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteMenu(${m.id})">删除</button>
+        </td>
+    </tr>`).join('');
+    el.innerHTML = `<div class="card">
+        <h2>📋 菜单管理 <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="showMenuDialog()">+ 添加菜品</button></h2>
+        <table><thead><tr><th>ID</th><th>菜品名</th><th>类型</th><th>售价</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+}
+
+function showMenuDialog(item) {
+    const isEdit = !!item;
+    const m = item || { name: '', category: '主食', price: '', available: true };
+    showDialog('菜品', `
+        <div class="form-row"><div class="form-group"><label>菜品名</label><input id="m-name" value="${escapeHtml(m.name)}"></div></div>
+        <div class="form-row">
+            <div class="form-group"><label>类型</label><select id="m-cat"><option ${m.category==='主食'?'selected':''}>主食</option><option ${m.category==='小食'?'selected':''}>小食</option><option ${m.category==='饮品'?'selected':''}>饮品</option></select></div>
+            <div class="form-group"><label>售价（分）</label><input id="m-price" type="number" value="${m.price}" placeholder="如 1800 = ¥18.00"></div>
+            <div class="form-group"><label>上架</label><select id="m-avail"><option value="1" ${m.available?'selected':''}>上架</option><option value="0" ${!m.available?'selected':''}>下架</option></select></div>
+        </div>
+    `, async () => {
+        const body = {
+            name: document.getElementById('m-name').value.trim(),
+            category: document.getElementById('m-cat').value,
+            price: parseInt(document.getElementById('m-price').value),
+            available: document.getElementById('m-avail').value === '1'
+        };
+        if (!body.name) return alert('请输入菜品名');
+        if (!body.price || body.price <= 0) return alert('请输入有效价格');
+        if (isEdit) { await api('/api/menu/' + item.id, { method: 'PUT', body }); }
+        else { await api('/api/menu', { method: 'POST', body }); }
+        closeDialog();
+        loadMenu();
+    });
+}
+
+async function deleteMenu(id) {
+    if (!confirm('确定删除该菜品？')) return;
+    await api('/api/menu/' + id, { method: 'DELETE' });
+    loadMenu();
+}
+
+// ---- Ingredients ----
+async function loadIngredients() {
+    const items = await api('/api/ingredients');
+    const el = document.getElementById('page-ingredient');
+    if (!items.length) {
+        el.innerHTML = `<div class="card"><h2>🥬 食材管理</h2><div class="empty">暂无食材，点击下方按钮添加</div><div style="margin-top:12px"><button class="btn btn-primary" onclick="showIngDialog()">+ 添加食材</button></div></div>`;
+        return;
+    }
+    let rows = items.map(ig => {
+        const alert = ig.stock < ig.min_stock;
+        return `<tr${alert?' style="background:#fff8f0"':''}>
+            <td>${ig.id}</td>
+            <td><strong>${escapeHtml(ig.name)}</strong>${alert?'<span class="alert-badge">⚠️ 低库存</span>':''}</td>
+            <td>${escapeHtml(ig.unit)}</td>
+            <td>${ig.stock}${alert?' <span style="color:#c62828;font-size:12px">(&lt;${ig.min_stock})</span>':''}</td>
+            <td>${ig.min_stock}</td>
+            <td>
+                <button class="btn btn-outline btn-sm" onclick='showIngDialog(${JSON.stringify(ig)})'>编辑</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteIng(${ig.id})">删除</button>
+            </td>
+        </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="card">
+        <h2>🥬 食材管理 <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="showIngDialog()">+ 添加食材</button></h2>
+        <table><thead><tr><th>ID</th><th>食材名</th><th>单位</th><th>当前库存</th><th>预警阈值</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+}
+
+function showIngDialog(item) {
+    const isEdit = !!item;
+    const ig = item || { name: '', unit: '', stock: 0, min_stock: 0 };
+    showDialog('食材', `
+        <div class="form-row"><div class="form-group"><label>食材名</label><input id="ig-name" value="${escapeHtml(ig.name)}"></div></div>
+        <div class="form-row">
+            <div class="form-group"><label>单位</label><input id="ig-unit" value="${escapeHtml(ig.unit)}" placeholder="如：克、个、包"></div>
+            <div class="form-group"><label>当前库存</label><input id="ig-stock" type="number" value="${ig.stock}"></div>
+            <div class="form-group"><label>预警阈值</label><input id="ig-min" type="number" value="${ig.min_stock}"></div>
+        </div>
+    `, async () => {
+        const body = {
+            name: document.getElementById('ig-name').value.trim(),
+            unit: document.getElementById('ig-unit').value.trim(),
+            stock: parseInt(document.getElementById('ig-stock').value) || 0,
+            min_stock: parseInt(document.getElementById('ig-min').value) || 0
+        };
+        if (!body.name) return alert('请输入食材名');
+        if (!body.unit) return alert('请输入单位');
+        if (isEdit) { await api('/api/ingredients/' + item.id, { method: 'PUT', body }); }
+        else { await api('/api/ingredients', { method: 'POST', body }); }
+        closeDialog();
+        loadIngredients();
+    });
+}
+
+async function deleteIng(id) {
+    if (!confirm('确定删除该食材？')) return;
+    await api('/api/ingredients/' + id, { method: 'DELETE' });
+    loadIngredients();
+}
+
+// ---- Orders ----
+let orderDate = new Date().toISOString().split('T')[0];
+
+async function loadOrders() {
+    const [items, menuItems] = await Promise.all([
+        api('/api/orders?date=' + orderDate),
+        api('/api/menu')
+    ]);
+    const el = document.getElementById('page-order');
+    const availItems = menuItems.filter(m => m.available);
+
+    let rows = items.map(o => `<tr>
+        <td>${o.id}</td>
+        <td>${escapeHtml(o.menu_name)}</td>
+        <td>${o.quantity}</td>
+        <td>${escapeHtml(o.table_no)}</td>
+        <td>${o.created_at}</td>
+    </tr>`).join('');
+
+    el.innerHTML = `<div class="card">
+        <h2>🧾 出餐记录</h2>
+        <div class="date-picker-row">
+            <label>日期：</label><input type="date" id="order-date" value="${orderDate}" onchange="orderDate=this.value;loadOrders()">
+        </div>
+        <div class="form-row" style="margin-bottom:16px">
+            <div class="form-group"><label>菜品</label><select id="o-menu">${availItems.map(m=>`<option value="${m.id}">${escapeHtml(m.name)} (${fmtPrice(m.price)})</option>`).join('')}</select></div>
+            <div class="form-group"><label>数量</label><input id="o-qty" type="number" value="1" min="1" style="width:80px"></div>
+            <div class="form-group"><label>桌号</label><input id="o-table" placeholder="如 A1" style="width:100px"></div>
+            <button class="btn btn-primary" onclick="submitOrder()">出餐</button>
+        </div>
+        ${items.length ? `<table><thead><tr><th>ID</th><th>菜品</th><th>数量</th><th>桌号</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">当日暂无出餐记录</div>'}
+    </div>`;
+}
+
+async function submitOrder() {
+    const menuId = parseInt(document.getElementById('o-menu').value);
+    const qty = parseInt(document.getElementById('o-qty').value);
+    const tableNo = document.getElementById('o-table').value.trim();
+    if (!menuId) return alert('请选择菜品');
+    if (!qty || qty <= 0) return alert('请输入有效数量');
+    if (!tableNo) return alert('请输入桌号');
+    await api('/api/orders', { method: 'POST', body: { menu_id: menuId, quantity: qty, table_no: tableNo, date: orderDate } });
+    document.getElementById('o-qty').value = '1';
+    document.getElementById('o-table').value = '';
+    loadOrders();
+}
+
+// ---- Alerts ----
+async function loadAlerts() {
+    const items = await api('/api/alerts');
+    const el = document.getElementById('page-alert');
+    if (!items.length) {
+        el.innerHTML = `<div class="card"><h2>⚠️ 库存预警</h2><div class="empty" style="color:#2e7d32">✅ 所有食材库存正常</div></div>`;
+        return;
+    }
+    let rows = items.map(ig => `<tr style="background:#fff8f0">
+        <td>${ig.id}</td>
+        <td><strong>${escapeHtml(ig.name)}</strong></td>
+        <td>${escapeHtml(ig.unit)}</td>
+        <td style="color:#c62828;font-weight:700">${ig.stock}</td>
+        <td>${ig.min_stock}</td>
+        <td style="color:#c62828;font-weight:700">缺少 ${ig.min_stock - ig.stock} ${escapeHtml(ig.unit)}</td>
+    </tr>`).join('');
+    el.innerHTML = `<div class="card">
+        <h2>⚠️ 库存预警 <span class="badge badge-off" style="font-size:14px">${items.length} 项预警</span></h2>
+        <div class="alert-list">${items.map(ig=>`<div class="alert-item"><span class="name">${escapeHtml(ig.name)}</span> 库存${ig.stock} ${escapeHtml(ig.unit)} &lt; 阈值${ig.min_stock}</div>`).join('')}</div>
+        <table><thead><tr><th>ID</th><th>食材名</th><th>单位</th><th>当前库存</th><th>预警阈值</th><th>缺口</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+}
+
+// ---- Stats ----
+let statsDate = new Date().toISOString().split('T')[0];
+
+async function loadStats() {
+    const data = await api('/api/stats/daily?date=' + statsDate);
+    const el = document.getElementById('page-stats');
+    const details = data.details || [];
+    const total = data.total || 0;
+    const totalQty = details.reduce((s, d) => s + d.quantity, 0);
+
+    let rows = details.map(d => `<tr>
+        <td>${escapeHtml(d.menu_name)}</td>
+        <td>${d.quantity}</td>
+        <td>${fmtPrice(d.total)}</td>
+    </tr>`).join('');
+
+    el.innerHTML = `<div class="card">
+        <h2>📊 今日统计</h2>
+        <div class="date-picker-row">
+            <label>日期：</label><input type="date" id="stats-date" value="${statsDate}" onchange="statsDate=this.value;loadStats()">
+        </div>
+        <div class="stat-grid">
+            <div class="stat-card"><div class="label">销售额</div><div class="value">${fmtPrice(total)}</div></div>
+            <div class="stat-card green"><div class="label">出餐总数</div><div class="value">${totalQty}</div></div>
+            <div class="stat-card blue"><div class="label">菜品种类</div><div class="value">${details.length}</div></div>
+        </div>
+        ${details.length ? `<table><thead><tr><th>菜品</th><th>销量</th><th>小计</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td>合计</td><td>${totalQty}</td><td>${fmtPrice(total)}</td></tr></tfoot></table>` : '<div class="empty">当日暂无销售数据</div>'}
+    </div>`;
+}
+
+// ---- Dialog ----
+function showDialog(title, body, onConfirm) {
+    document.getElementById('dialog-container').innerHTML = `
+    <div class="dialog-overlay" onclick="if(event.target===this)closeDialog()">
+        <div class="dialog">
+            <h3>${title}</h3>
+            ${body}
+            <div class="dialog-actions">
+                <button class="btn btn-outline" onclick="closeDialog()">取消</button>
+                <button class="btn btn-primary" id="dialog-confirm">确定</button>
+            </div>
+        </div>
+    </div>`;
+    document.getElementById('dialog-confirm').addEventListener('click', onConfirm);
+}
+
+function closeDialog() {
+    document.getElementById('dialog-container').innerHTML = '';
+}
+
+loadTab('menu');
+</script>
+</body>
+</html>
